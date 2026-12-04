@@ -1,0 +1,13 @@
+{
+  "id": "com.printchunker.print-chunker",
+  "name": "Print Chunker",
+  "version": "0.1.0",
+  "author": "Print Chunker authors",
+  "description": "Cuts parts too big for your 3D printer into chunks that fit, and builds the connectors between them.",
+  "apiVersion": 1,
+  "main": "main.js",
+  "icon": "icon.svg",
+  "permissions": ["model.read", "model.write", "ui"],
+  "ui": [{ "id": "panel", "title": "Print Chunker", "html": "panel.html", "place": "right" }],
+  "devIgnore": ["src/**", "tests/**", "tools/**", "node_modules/**", "*.md", "package.json", ".gitignore"]
+}

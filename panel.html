@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head><style>
+  .note { margin: 2px 12px 6px; }
+  h4 { margin: 12px 12px 4px; }
+  .body { margin: 6px 12px; }
+  .strip { display: flex; gap: 2px; height: 18px; margin: 4px 0; font-size: 10px; text-align: center; }
+  .strip div { background: rgba(79,156,255,.25); border: 1px solid rgba(79,156,255,.8); overflow: hidden; white-space: nowrap; }
+  .strip div.big { background: rgba(255,90,90,.25); border-color: #ff5a5a; }
+  .cut { display: flex; gap: 4px; align-items: center; }
+  .cut pc-row { flex: 1; }
+  #printer { max-width: 220px; font-family: var(--font, system-ui); }
+  #printer option, #printer optgroup { background: var(--panel-solid); color: var(--text); }
+  .error { color: #ff5a5a; margin: 6px 12px; white-space: pre-line; }
+  .report { margin: 6px 12px; white-space: pre-line; }
+</style></head>
+<body>
+  <p class="note">Pick the bodies to print, then Plan cuts.</p>
+
+  <h4>Printer build volume</h4>
+  <pc-row label="Preset"><select id="printer" aria-label="Printer preset"></select></pc-row>
+  <pc-row label="Width (X)"><pc-number data-k="vx" kind="length" value="256" min="20"></pc-number></pc-row>
+  <pc-row label="Depth (Y)"><pc-number data-k="vy" kind="length" value="256" min="20"></pc-number></pc-row>
+  <pc-row label="Height (Z)"><pc-number data-k="vz" kind="length" value="256" min="20"></pc-number></pc-row>
+  <pc-row label="Margin"><pc-number data-k="margin" kind="length" value="5" min="0"></pc-number></pc-row>
+  <pc-row label="Pieces on the bed"><pc-segmented data-k="turn" value="square"><button value="square">Square</button><button value="angled">May be angled</button></pc-segmented></pc-row>
+  <p class="note">Angled lets long pieces lie diagonally, so there can be fewer of them. You turn them in your slicer.</p>
+
+  <h4>Connector</h4>
+  <pc-row label="Type"><pc-segmented data-k="type" value="pin"><button value="pin">Pins</button><button value="bolt">Bolt</button><button value="dovetail">Dovetail</button><button value="snap">Snap</button><button value="none">None</button></pc-segmented></pc-row>
+
+  <div data-for="pin">
+    <pc-row label="Pins"><pc-segmented data-k="pin.mode" value="integral"><button value="integral">Printed on</button><button value="dowel">Loose dowel</button></pc-segmented></pc-row>
+    <pc-row label="Diameter"><pc-number data-k="pin.diameter" kind="length" value="5" min="1"></pc-number></pc-row>
+    <pc-row label="Length per side"><pc-number data-k="pin.length" kind="length" value="8" min="1"></pc-number></pc-row>
+    <pc-row label="Clearance per side"><pc-number data-k="pin.clearance" kind="length" value="0.05" min="0" step="0.05"></pc-number></pc-row>
+    <pc-row label="Per joint"><pc-number data-k="pin.count" kind="number" value="2" min="1" max="20" step="1"></pc-number></pc-row>
+  </div>
+
+  <div data-for="bolt">
+    <p class="note">The two chunks overlap; the screw goes straight in from one side. To choose it, pick a flat face on each wall (Ctrl-click for several) before Plan cuts.</p>
+    <pc-row label="Bolt"><pc-segmented data-k="bolt.size" value="M3"><button value="M2">M2</button><button value="M2.5">M2.5</button><button value="M3">M3</button><button value="M4">M4</button><button value="M5">M5</button><button value="M6">M6</button><button value="M8">M8</button></pc-segmented></pc-row>
+    <pc-row label="Screw side if no face"><pc-segmented data-k="bolt.access" value="-Z"><button value="+X">+X</button><button value="-X">−X</button><button value="+Y">+Y</button><button value="-Y">−Y</button><button value="+Z">+Z</button><button value="-Z">−Z</button></pc-segmented></pc-row>
+    <pc-row label="Screwdriver Ø"><pc-number data-k="bolt.driverDia" kind="length" value="7.5" min="1" step="0.5"></pc-number></pc-row>
+    <pc-row label="Material under head"><pc-number data-k="bolt.grip" kind="length" value="6" min="1"></pc-number></pc-row>
+    <pc-row label="Overlap"><pc-number data-k="bolt.overlap" kind="length" value="16" min="8"></pc-number></pc-row>
+    <pc-row label="Gap at the tip"><pc-number data-k="bolt.clearance" kind="length" value="0.15" min="0" step="0.05"></pc-number></pc-row>
+    <pc-row label="Per joint"><pc-number data-k="bolt.count" kind="number" value="2" min="1" max="20" step="1"></pc-number></pc-row>
+    <p class="note">Sizes below: 0 uses the standard value. Check your inserts' datasheet.</p>
+    <pc-row label="Insert hole Ø"><pc-number data-k="bolt.hardware.insertHole" kind="length" value="0" min="0" step="0.1"></pc-number></pc-row>
+    <pc-row label="Insert length"><pc-number data-k="bolt.hardware.insertLength" kind="length" value="0" min="0" step="0.5"></pc-number></pc-row>
+    <pc-row label="Clearance hole Ø"><pc-number data-k="bolt.hardware.clearance" kind="length" value="0" min="0" step="0.1"></pc-number></pc-row>
+    <pc-row label="Head Ø"><pc-number data-k="bolt.hardware.head" kind="length" value="0" min="0" step="0.1"></pc-number></pc-row>
+    <pc-row label="Head height"><pc-number data-k="bolt.hardware.headHeight" kind="length" value="0" min="0" step="0.1"></pc-number></pc-row>
+  </div>
+
+  <div data-for="dovetail">
+    <p class="note">The parts slide together toward the stopper side. To choose it, pick a flat face on each wall before Plan cuts. A closed frame only goes together if every joint slides the same way (top or bottom).</p>
+    <pc-row label="Stopper side if no face"><pc-segmented data-k="dovetail.slide" value="+Z"><button value="+X">+X</button><button value="-X">−X</button><button value="+Y">+Y</button><button value="-Y">−Y</button><button value="+Z">+Z</button><button value="-Z">−Z</button></pc-segmented></pc-row>
+    <pc-row label="Stopper (0 = none)"><pc-number data-k="dovetail.stop" kind="length" value="3" min="0" step="0.5"></pc-number></pc-row>
+    <pc-row label="Length"><pc-number data-k="dovetail.length" kind="length" value="10" min="2"></pc-number></pc-row>
+    <pc-row label="Neck (share of width)"><pc-number data-k="dovetail.neck" kind="number" value="0.4" min="0.1" max="0.8" step="0.05"></pc-number></pc-row>
+    <pc-row label="Flare angle"><pc-number data-k="dovetail.angle" kind="angle" value="15" min="3" max="40"></pc-number></pc-row>
+    <pc-row label="Clearance per side"><pc-number data-k="dovetail.clearance" kind="length" value="0.15" min="0" step="0.05"></pc-number></pc-row>
+  </div>
+
+  <div data-for="snap">
+    <pc-row label="Prongs side by side along"><pc-segmented data-k="snap.flex" value="auto"><button value="auto">Auto</button><button value="X">X</button><button value="Y">Y</button><button value="Z">Z</button></pc-segmented></pc-row>
+    <pc-row label="Prong length"><pc-number data-k="snap.length" kind="length" value="14" min="5"></pc-number></pc-row>
+    <pc-row label="Prong thickness"><pc-number data-k="snap.thickness" kind="length" value="1.6" min="0.8" step="0.1"></pc-number></pc-row>
+    <pc-row label="Width"><pc-number data-k="snap.width" kind="length" value="6" min="2"></pc-number></pc-row>
+    <pc-row label="Barb height"><pc-number data-k="snap.barb" kind="length" value="1" min="0.3" step="0.1"></pc-number></pc-row>
+    <pc-row label="Slot (0 = auto)"><pc-number data-k="snap.slot" kind="length" value="0" min="0" step="0.1"></pc-number></pc-row>
+    <pc-row label="Clearance per side"><pc-number data-k="snap.clearance" kind="length" value="0.2" min="0" step="0.05"></pc-number></pc-row>
+    <pc-row label="Per joint"><pc-number data-k="snap.count" kind="number" value="2" min="1" max="20" step="1"></pc-number></pc-row>
+    <p class="note">Auto keeps the slot upright when the part lies flat. Print one joint to try the fit first.</p>
+  </div>
+
+  <pc-row label="Minimum wall" data-for="pin bolt dovetail snap"><pc-number data-k="minWall" kind="length" value="1.6" min="0.4" step="0.2"></pc-number></pc-row>
+
+  <div class="actions"><button id="plan">Plan cuts</button><button class="primary" id="apply" disabled>Apply</button></div>
+  <div class="error" id="error"></div>
+  <div id="result"></div>
+  <div class="report" id="report"></div>
+  <script src="presets.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

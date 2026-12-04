@@ -1,0 +1,8 @@
+{
+  "name": "print-chunker",
+  "private": true,
+  "scripts": {
+    "test": "node tools/build.js && node --test \"tests/*.test.js\"",
+    "build": "node tools/build.js"
+  }
+}

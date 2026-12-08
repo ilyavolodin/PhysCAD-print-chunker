@@ -58,6 +58,8 @@
     <p class="note">The parts slide together toward the stopper side. To choose it, pick a flat face on each wall before Plan cuts. A closed frame only goes together if every joint slides the same way (top or bottom).</p>
     <pc-row label="Stopper side if no face"><pc-segmented data-k="dovetail.slide" value="+Z"><button value="+X">+X</button><button value="-X">−X</button><button value="+Y">+Y</button><button value="-Y">−Y</button><button value="+Z">+Z</button><button value="-Z">−Z</button></pc-segmented></pc-row>
     <pc-row label="Stopper (0 = none)"><pc-number data-k="dovetail.stop" kind="length" value="3" min="0" step="0.5"></pc-number></pc-row>
+    <pc-row label="Stopper end"><pc-segmented data-k="dovetail.end" value="flat"><button value="flat">Flat</button><button value="sloped">45° slope</button></pc-segmented></pc-row>
+    <p class="note">45° slope prints without supports when the stopper side is +Z or −Z: the socket's roof (or the tail's underside) slopes instead of hanging flat. The tail is shorter at its tip by its length.</p>
     <pc-row label="Length"><pc-number data-k="dovetail.length" kind="length" value="10" min="2"></pc-number></pc-row>
     <pc-row label="Neck (share of width)"><pc-number data-k="dovetail.neck" kind="number" value="0.4" min="0.1" max="0.8" step="0.05"></pc-number></pc-row>
     <pc-row label="Flare angle"><pc-number data-k="dovetail.angle" kind="angle" value="15" min="3" max="40"></pc-number></pc-row>

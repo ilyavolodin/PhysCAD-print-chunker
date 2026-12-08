@@ -123,7 +123,7 @@ Bolt length = grip + insert length, rounded down to a stock length
 | Pin (integral) | add cylinder to A; cut cylinder (r + clearance, depth + 0.5) from B | length | Ø5, length 8, clearance 0.05 per side (a tight fit), count 2 |
 | Pin (dowel) | cut holes in A and B; loose pin of length 2 × length − 0.5 | 0 | same |
 | Bolt (lap joint) | transfer a slab of B (length `overlap`, the half away from the screw side) to A; no gap on the clamped faces, `clearance` at the tongue tip. Bore of radius max(head, driverDia)/2 + 0.25 from outside to the head seat, clearance hole below it, insert hole in A's tongue | overlap | M3, grip 6, driverDia 7.5, overlap 16, count 2 |
-| Dovetail | transfer a trapezoid prism of B to A, narrow at the cut, wider at the tip. It slides toward the `slide` side and the tail and socket end on one plane `stop` mm short of it (zero gap there; clearance on the flanks and tip). stop 0: right through | length | length 10, neck 40 %, angle 15°, clearance 0.15, stop 3, slide +Z |
+| Dovetail | transfer a trapezoid prism of B to A, narrow at the cut, wider at the tip. It slides toward the `slide` side and the tail and socket end on one plane `stop` mm short of it (zero gap there; clearance on the flanks and tip). stop 0: right through. `end` sloped: tail and socket both lose what lies past a 45° plane through that stopper plane at the cut face, dropping toward the tip, so the socket roof (sliding +Z) or tail underside (sliding −Z) prints without supports; needs `length` more height | length | length 10, neck 40 %, angle 15°, clearance 0.15, stop 3, end flat, slide +Z |
 | Snap | add two barbed prongs with a slot between them to A; cut from B a socket with a ramped mouth, a throat and a catch pocket. The prongs bend toward each other. Side by side along the horizontal axis across the cut (`flex` auto) | prong length | L 14, t 1.6, width 6, barb 1, clearance 0.2, slot auto, count 2 |
 
 Rules:
@@ -194,6 +194,7 @@ its settings (only the relevant rows shown); access face; "Apply"; the report.
 | C3, C9 | Lap bolt: straight open bore from the picked side to the head seat, sized for the driver; no gap on clamped faces |
 | C4 | Access parallel to cut axis: error |
 | C6, C15 | Dovetail trapezoid; stopper end on one plane, under the lowest material across the tail |
+| C16 | Sloped stopper end: one 45° plane for tail and socket, through the stopper plane at the cut face, away from the stopper side toward the tip (+Z and −Z); too low a part refused |
 | C7, C13, C14 | Split prongs: shape and direction; squeeze through the throat into their slot; narrow slot refused, short prong warns |
 | C8 | Invalid parameters: errors |
 | C10, C12 | Hooks and bolts spread evenly; the bolt is named |

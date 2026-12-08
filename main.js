@@ -759,7 +759,7 @@ const DEFAULTS = {
   none: {},
   pin: { mode: "integral", diameter: 5, length: 8, clearance: 0.05, count: 2 },
   bolt: { size: "M3", grip: 6, driverDia: 7.5, access: "-Z", overlap: 16, clearance: 0.15, count: 2, hardware: {} },
-  dovetail: { slide: "+Z", stop: 3, length: 10, neck: 0.4, angle: 15, clearance: 0.15 },
+  dovetail: { slide: "+Z", stop: 3, end: "flat", length: 10, neck: 0.4, angle: 15, clearance: 0.15 },
   snap: { flex: "auto", slot: 0, length: 14, thickness: 1.6, width: 6, barb: 1, barbLength: 3, clearance: 0.2, count: 2, maxStrain: 0.02 },
 };
 
@@ -792,6 +792,7 @@ PC.connectorSettings = (given = {}) => {
     positive(s, "length", "neck");
     if (!(s.angle > 0 && s.angle < 45)) throw new Error("The dovetail angle must be between 0 and 45 degrees");
     if (!(s.stop === 0 || s.stop >= Math.max(2, s.minWall))) throw new Error(`The stopper must be at least ${Math.max(2, s.minWall)} mm thick, or 0 for none`);
+    if (!["flat", "sloped"].includes(s.end)) throw new Error(`Unknown stopper end "${s.end}" (use flat or sloped)`);
     PC.parseDirection(s.slide);
   }
   if (type === "snap") {
@@ -937,7 +938,10 @@ function dovetail(s, ctx) {
   const neck = s.neck * W, tip = neck + 2 * s.length * tan;
   if (tip + 2 * s.minWall > W) throw new Error(`The dovetail is too wide: ${tip.toFixed(1)} mm in a ${W.toFixed(1)} mm face (lower the neck, length or angle)`);
   // It slides in toward the slide direction. With a stopper the far end stays closed: the tail
-  // and the socket end on the same plane, so pushing home lines the parts up.
+  // and the socket end on the same plane, so pushing home lines the parts up. Sloped: that plane
+  // tilts 45° from the cut face toward the tip, so the socket's roof (or the tail's underside,
+  // sliding down) prints without supports; the tail is `length` shorter at its tip.
+  const sloped = s.stop > 0 && s.end === "sloped";
   const bb = ctx.region.bbox;
   const open = d.sign > 0 ? bb.min[d.di] - 1 : bb.max[d.di] + 1;
   let end = d.sign > 0 ? bb.max[d.di] + 1 : bb.min[d.di] - 1;
@@ -955,10 +959,10 @@ function dovetail(s, ctx) {
     end = null;
     for (let back = 0; back <= bb.max[d.di] - bb.min[d.di]; back += 0.25) {
       const e = far - d.sign * (s.stop + back);
-      if (d.sign * (e - open) < 6) break;
+      if (d.sign * (e - open) < 6 + (sloped ? s.length : 0)) break;
       if (whole(e)) { end = e; break; }
     }
-    if (end === null) throw new Error(`There is no room for a stopper ${s.stop} mm thick on the ${s.slide} side`);
+    if (end === null) throw new Error(`There is no room for a stopper ${s.stop} mm thick on the ${s.slide} side${sloped ? " with a sloped end (use a flat end, or a shorter dovetail)" : ""}`);
   }
   const from = Math.min(open, end), to = Math.max(open, end);
   const order = PC.uvAxes(PC.AXES[d.index]);
@@ -970,9 +974,24 @@ function dovetail(s, ctx) {
       points: corners.map(([n, w]) => { const p = []; p[d.n] = n; p[d.w] = w; return order.map((i) => PC.round(p[i])); }),
     };
   };
+  const solid = prism(at, at + s.length, 0), cut = prism(at - 0.5, at + s.length + g, g / Math.cos((s.angle * Math.PI) / 180));
+  if (!sloped) return { count: 0, jointOps: [{ op: "transfer", from: "B", to: "A", solid, cut }], candidates: [], separated: () => true, siteOps: () => [] };
+  // What the slope takes off both: everything on the stopper side of the plane through the
+  // stopper plane at the cut face, dropping 1 mm for each 1 mm toward the tip. The same solid
+  // for tail and socket: no gap on the slope.
+  const n0 = at - 1, n1 = at + s.length + g + 1;
+  const level = (n) => end - d.sign * (n - at);
+  const pb = ctx.partBox;
+  const beyond = d.sign > 0 ? Math.max(pb.max[d.index], level(n0)) + 1 : Math.min(pb.min[d.index], level(n0)) - 1;
+  const side = PC.uvAxes(PC.AXES[d.w]);
+  const wedge = {
+    kind: "prism", normalAxis: PC.AXES[d.w], from: PC.round(lo - 1), to: PC.round(hi + 1),
+    points: [[n0, level(n0)], [n1, level(n1)], [n1, beyond], [n0, beyond]].map(([n, h]) => { const p = []; p[d.n] = n; p[d.index] = h; return side.map((i) => PC.round(p[i])); }),
+  };
+  const minus = (base) => ({ kind: "minus", base, tool: wedge });
   return {
     count: 0,
-    jointOps: [{ op: "transfer", from: "B", to: "A", solid: prism(at, at + s.length, 0), cut: prism(at - 0.5, at + s.length + g, g / Math.cos((s.angle * Math.PI) / 180)) }],
+    jointOps: [{ op: "transfer", from: "B", to: "A", solid: minus(solid), cut: minus(cut) }],
     candidates: [],
     separated: () => true,
     siteOps: () => [],
@@ -1178,6 +1197,12 @@ function builder(api) {
   const solid = async (s) => {
     if (s.kind === "cylinder") return (await make("model.cylinder", { origin: s.origin, axis: s.axis, radius: s.r, height: s.h, operation: "new" })).createdBodies[0];
     if (s.kind === "box") return (await make("model.box", { origin: s.min, size: s.max.map((m, i) => PC.round(m - s.min[i])), operation: "new" })).createdBodies[0];
+    if (s.kind === "minus") {
+      const base = await solid(s.base);
+      const r = await make("model.boolean", { operation: "subtract", target: base, tools: [await solid(s.tool)] });
+      if ((r.createdBodies || []).length) throw new Error("A connector shape came apart");
+      return base;
+    }
     return prism(s);
   };
   /**
@@ -1466,7 +1491,7 @@ PC.register = (physcad) => {
     properties: {
       bodies: { type: "array", items: { type: "string" }, description: "Body ids (default: the picked ones)" },
       volume: { type: "object", description: "{ size: [x, y, z] mm of the printer's build volume, margin: mm, turn: true lets pieces sit at an angle on the bed (default false: square) }" },
-      connector: { type: "object", description: "{ type: none | pin | bolt | dovetail | snap, ...settings }. pin: mode integral|dowel, diameter, length, clearance, count. bolt (lap joint, screwed straight in): size M2..M8, access +X..-Z (the side the screw goes in), driverDia, grip, overlap, count, hardware{}. dovetail: slide (+X..-Z: slides toward this side and stops there), stop (thickness, 0 none), length, neck, angle, clearance. snap (split prongs): flex auto|X|Y|Z, slot (0 auto), length, thickness, width, barb, clearance, count" },
+      connector: { type: "object", description: "{ type: none | pin | bolt | dovetail | snap, ...settings }. pin: mode integral|dowel, diameter, length, clearance, count. bolt (lap joint, screwed straight in): size M2..M8, access +X..-Z (the side the screw goes in), driverDia, grip, overlap, count, hardware{}. dovetail: slide (+X..-Z: slides toward this side and stops there), stop (thickness, 0 none), end flat|sloped (sloped: the stopper end tilts 45° so it prints without supports when sliding along Z), length, neck, angle, clearance. snap (split prongs): flex auto|X|Y|Z, slot (0 auto), length, thickness, width, barb, clearance, count" },
       cuts: { type: "object", description: "Edited cuts: { bodyId: [{ axis: X|Y|Z, at: mm }] }" },
       sides: { type: "object", description: "Bolt screw side or dovetail stopper side per body: { bodyId: \"+Z\" or { faces: [\"<flat face name>\", ...] (one per wall: each joint takes the face on its wall), else: \"-Z\" (used elsewhere) } }. Else the faces picked on the body, else the connector's setting" },
     },

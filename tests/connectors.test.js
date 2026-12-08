@@ -130,6 +130,36 @@ test("C15 the stopper stays whole where the far side is lower across part of the
   assert.throws(() => PC.connector(PC.connectorSettings({ type: "dovetail", stop: 28 }), ctx()), /stopper/i);
 });
 
+test("C16 sloped stopper end: tail and socket share one 45° plane, full height at the cut, so nothing overhangs", () => {
+  /** How far [n, z] lies past the 45° plane through the stopper plane at the cut face, toward the stopper side. */
+  const past = (sign, end) => ([n, z]) => sign * (z - end) + (n - 200);
+  for (const [slide, sign] of [["+Z", 1], ["-Z", -1]]) {
+    const flat = make({ type: "dovetail", slide }).jointOps[0];
+    const [t] = make({ type: "dovetail", slide, end: "sloped" }).jointOps;
+    assert.equal(t.solid.kind, "minus");
+    assert.deepEqual(t.solid.base, flat.solid, slide);
+    assert.deepEqual(t.cut.base, flat.cut, slide);
+    assert.deepEqual(t.solid.tool, t.cut.tool, "no gap on the slope");
+    const w = t.solid.tool;
+    assert.equal(w.normalAxis, "Y");
+    assert.ok(w.from < 0 && w.to > 40, "right across the tail");
+    const end = sign > 0 ? flat.solid.to : flat.solid.from;
+    // Its slope edge is that plane, which moves away from the stopper side toward the tip,
+    // reaching past the cut face and the socket's tip; the rest of it lies on the stopper side.
+    const on = w.points.filter((p) => Math.abs(past(sign, end)(p)) < 1e-6).map(([n]) => n).sort((a, b) => a - b);
+    assert.equal(on.length, 2, slide);
+    assert.ok(on[0] < 200 && on[1] > 210.15, slide);
+    assert.ok(w.points.every((p) => past(sign, end)(p) >= -1e-6), slide);
+  }
+  const [through] = make({ type: "dovetail", stop: 0, end: "sloped" }).jointOps;
+  assert.equal(through.solid.kind, "prism", "no stopper, nothing to slope");
+  assert.equal(PC.connectorSettings({ type: "dovetail" }).end, "flat", "saved old settings still load");
+  assert.throws(() => make({ type: "dovetail", end: "round" }), /end/i);
+  const low = PC.region([rect(0, 0, 40, 14)]);
+  assert.ok(PC.connector(PC.connectorSettings({ type: "dovetail" }), { ...ctx(), region: low }));
+  assert.throws(() => PC.connector(PC.connectorSettings({ type: "dovetail", end: "sloped" }), { ...ctx(), region: low }), /room/i);
+});
+
 const snapOps = (extra = {}) => { const c = make({ type: "snap", ...extra }); return { c, ops: c.siteOps([20, 15]) }; };
 /** Where a profile crosses position n along the joint: its y values. */
 const crossings = (points, n) => points.flatMap((a, i) => {

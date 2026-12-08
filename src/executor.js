@@ -128,6 +128,12 @@ function builder(api) {
   const solid = async (s) => {
     if (s.kind === "cylinder") return (await make("model.cylinder", { origin: s.origin, axis: s.axis, radius: s.r, height: s.h, operation: "new" })).createdBodies[0];
     if (s.kind === "box") return (await make("model.box", { origin: s.min, size: s.max.map((m, i) => PC.round(m - s.min[i])), operation: "new" })).createdBodies[0];
+    if (s.kind === "minus") {
+      const base = await solid(s.base);
+      const r = await make("model.boolean", { operation: "subtract", target: base, tools: [await solid(s.tool)] });
+      if ((r.createdBodies || []).length) throw new Error("A connector shape came apart");
+      return base;
+    }
     return prism(s);
   };
   /**

@@ -2,7 +2,7 @@
 
 A PhysCAD plugin that cuts parts too large for your 3D printer into chunks that fit, and
 builds the connectors between them: alignment pins, heat-set insert + bolt (a lap joint, screwed
-straight in from a side you pick), dovetail with a stopper, or split-prong snaps.
+straight in from a side you pick), dovetail with a stopper (flat, or sloped 45° to print without supports), or split-prong snaps.
 Cuts are planned from the part's real shape, so a frame comes out in as few pieces as possible.
 
 ## Use

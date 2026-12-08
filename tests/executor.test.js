@@ -117,7 +117,7 @@ test("E9 a failure before any change is thrown", async () => {
 test("E7 every connector type runs through", async () => {
   for (const connector of [
     { type: "none" }, { type: "pin", mode: "dowel" },
-    { type: "bolt", access: "-Z" }, { type: "dovetail", slide: "+Z" }, { type: "snap" },
+    { type: "bolt", access: "-Z" }, { type: "dovetail", slide: "+Z" }, { type: "dovetail", slide: "+Z", end: "sloped" }, { type: "snap" },
   ]) {
     const fake = fakePhysCAD([bar()]);
     const r = await PC.apply(api(fake), args(connector));
@@ -158,7 +158,7 @@ test("M2 plugin.json follows the manifest rules", () => {
 });
 
 test("E10 profiles never open the sketch editor (each opening would add its own Undo steps)", async () => {
-  for (const connector of [{ type: "dovetail", slide: "+Z" }, { type: "snap" }]) {
+  for (const connector of [{ type: "dovetail", slide: "+Z" }, { type: "dovetail", slide: "+Z", end: "sloped" }, { type: "snap" }]) {
     const fake = fakePhysCAD([bar()]);
     await PC.apply(api(fake), args(connector));
     assert.ok(fake.ids().includes("edit.applyOps"), connector.type);
